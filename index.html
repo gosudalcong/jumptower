@@ -100,7 +100,7 @@ small{display:block;margin-top:14px;opacity:.6;font-size:13px}
 <div id="wheel"><p>마우스로 고르고<br>T 떼기</p></div>
 <div id="race"></div><div id="evbar"></div>
 <div id="toast"></div><div id="count" hidden></div><div id="cross"></div>
-<div id="hint">WASD 이동 · Space 점프 · 우클릭 드래그 시점 · Shift 시프트락 · Enter 채팅 · T 이모트 · R 리스폰 · B 상점 · Esc 메뉴</div>
+<div id="hint">WASD 이동 · Space 점프 · 우클릭 드래그 시점 · Shift 시프트락 · Enter 채팅 · T 이모트 · R 리스폰 · B 상점 · Esc 메뉴 · 공중에서 초록 원 = 착지 지점</div>
 
 <div class="ov" id="pause" hidden><div class="card">
 <h1>메뉴</h1>
@@ -607,7 +607,7 @@ function buildEndless(seed,N){
 
 //PHYS-START
 const R=.4,H=1.8,JV=11,CLIMB=7;
-const pl={p:{x:0,y:0,z:0},v:{x:0,y:0,z:0},g:false,on:null,cp:0,coy:0,buf:0,jq:0,djFx:0,boostT:0,boostMax:1,face:0,climb:false,cl:null,clCool:0,lastY:0,dj:false,inv:0,safe:{x:0,y:0,z:0}};
+const pl={p:{x:0,y:0,z:0},v:{x:0,y:0,z:0},g:false,on:null,cp:0,coy:0,buf:0,jq:0,djFx:0,boostT:0,boostMax:1,jc:0,face:0,climb:false,cl:null,clCool:0,lastY:0,dj:false,inv:0,safe:{x:0,y:0,z:0}};
 let boxes=[],act=[],dyn=[],cps=[],yaw=Math.PI,T=0;
 const hooks={cp(){},goal(){},die(){},jump(){},land(){},pad(){},boost(){}};
 function prepBoxes(list){
@@ -675,8 +675,8 @@ function step(dt,ix,iz,jumpHeld,jumpPress,o){
   pl.cl=tb;pl.climb=!!tb;
 
   if(pl.cl){
-    pl.coy=0;pl.buf=0;pl.dj=false;
-    if(press&&wasCl){hooks.jump(0);pl.v.y=JV;pl.cl=null;pl.climb=false;pl.clCool=.3;pl.jq=0}
+    pl.coy=0;pl.buf=0;pl.dj=false;pl.jc=0;
+    if(press&&wasCl){hooks.jump(0);pl.jc=1;pl.v.y=JV;pl.cl=null;pl.climb=false;pl.clCool=.3;pl.jq=0}
     else{
       pl.v.y=dirIn*CLIMB*(dirIn<0?.8:1);if(dirIn>0&&pl.p.y>pl.cl.y1-.5)pl.v.y=3.5;
       if(dirIn>=0&&td>R+.02){pl.v.x-=tdx*3;pl.v.z-=tdz*3}
@@ -684,8 +684,8 @@ function step(dt,ix,iz,jumpHeld,jumpPress,o){
   }else{
     if(jumpHeld)pl.buf=Math.max(pl.buf,dt*1.5);
     pl.coy-=dt;pl.buf-=dt;
-    if(pl.buf>0&&pl.coy>0){hooks.jump(0);pl.v.y=JV;pl.buf=0;pl.coy=0;pl.g=false;pl.jq=0}
-    else if(press&&o.dj&&!pl.g&&!pl.dj&&pl.coy<=0){hooks.jump(1);pl.v.y=JV;pl.dj=true;pl.buf=0;pl.jq=0;pl.djFx=1}
+    if(pl.buf>0&&pl.coy>0){hooks.jump(0);pl.v.y=JV;pl.buf=0;pl.coy=0;pl.g=false;pl.jq=0;pl.jc=1}
+    else if(press&&o.dj&&!pl.g&&pl.jc<2&&pl.coy<=0){hooks.jump(1);pl.v.y=JV;pl.dj=true;pl.jc=2;pl.buf=0;pl.jq=0;pl.djFx=1}
     pl.v.y=Math.max(pl.v.y-o.G*dt,-45);
   }
 
@@ -699,12 +699,12 @@ function step(dt,ix,iz,jumpHeld,jumpPress,o){
         pl.p.y=b.y1;pl.v.y=0;pl.g=true;pl.on=b;
         if(b.fade&&!b.tm)b.tm=1e-6;
         if(b.boost){if(pl.boostT<1.4)hooks.boost();pl.boostT=1.8;pl.boostMax=b.boost}
-        if(b.pad){pl.v.y=b.pad;pl.g=false;pl.dj=false;hooks.pad()}
+        if(b.pad){pl.v.y=b.pad;pl.g=false;pl.dj=false;pl.jc=1;hooks.pad()}
       }
       else if(pl.v.y>0&&py+H<=b.y0+.06){pl.p.y=b.y0-H;pl.v.y=0}
     }
   }
-  if(pl.g){if(!pl.cl)pl.coy=.1;pl.lastY=pl.p.y;pl.dj=false;const b=pl.on;if(!b.mv&&!b.fade&&!b.belt&&!b.ice&&!b.pad&&b.t!=='tr'){const x=Math.max(b.x0+.3,Math.min(pl.p.x,b.x1-.3)),z=Math.max(b.z0+.3,Math.min(pl.p.z,b.z1-.3));pl.safe={x,y:b.y1,z}}}
+  if(pl.g){if(!pl.cl)pl.coy=.1;pl.lastY=pl.p.y;pl.dj=false;pl.jc=0;const b=pl.on;if(!b.mv&&!b.fade&&!b.belt&&!b.ice&&!b.pad&&b.t!=='tr'){const x=Math.max(b.x0+.3,Math.min(pl.p.x,b.x1-.3)),z=Math.max(b.z0+.3,Math.min(pl.p.z,b.z1-.3));pl.safe={x,y:b.y1,z}}}
   if(pl.cl)pl.lastY=pl.p.y;
 
   pl.p.x+=pl.v.x*dt;pl.p.z+=pl.v.z*dt;
@@ -759,7 +759,7 @@ const MODES={
 
 // ---------- 저장 ----------
 const SKEY='jumptower-v1';
-const DEFSET={sens:1,fov:70,music:.5,sfx:.7,gfx:'high',others:true,tags:true,ghost:true,raceAuto:true,legend:true};
+const DEFSET={sens:1,fov:70,music:.5,sfx:.7,gfx:'high',others:true,tags:true,ghost:true,raceAuto:true,legend:true,arc:true};
 let S={coins:0,gems:0,fl:[],nd:[],hg:[],eggs:[],ach:[],clears:0,sclears:0,daily:'',dev:'',own:[],eq:{body:'runner',skin:'basic',hat:'none',trail:'none',back:'none'},on:{},skips:0,revives:0,bests:{},spl:{},mode:'tower',set:{},st:{chat:0,emote:0,coins:0,deaths:0},endDay:'',endDayBest:0};
 try{const s=JSON.parse(localStorage.getItem(SKEY));if(s&&typeof s==='object'){S=Object.assign(S,s);S.eq=Object.assign({body:'runner',skin:'basic',hat:'none',trail:'none',back:'none'},s.eq||{});S.on=s.on||{};S.revives=s.revives||0;for(const k of ['fl','nd','hg','eggs','ach','own'])if(!Array.isArray(S[k]))S[k]=[];if(typeof s.best==='number'&&!(S.bests&&S.bests.tower))S.bests={tower:s.best};S.bests=S.bests||{};S.spl=S.spl||{};S.st=Object.assign({chat:0,emote:0,coins:0,deaths:0},s.st||{})}}catch(e){}
 S.set=Object.assign({},DEFSET,S.set||{});
@@ -794,6 +794,7 @@ const tex=(draw)=>{const c=document.createElement('canvas');c.width=c.height=64;
 const trussTex=tex(x=>{x.fillStyle='#8e9bb8';x.fillRect(0,0,64,64);x.strokeStyle='#3d4660';x.lineWidth=6;x.strokeRect(3,3,58,58);x.beginPath();x.moveTo(6,6);x.lineTo(58,58);x.moveTo(58,6);x.lineTo(6,58);x.stroke()});
 const chevTex=(bg,fg)=>tex(x=>{x.fillStyle=bg;x.fillRect(0,0,64,64);x.strokeStyle=fg;x.lineWidth=7;x.beginPath();x.moveTo(12,44);x.lineTo(32,22);x.lineTo(52,44);x.stroke()});
 const edgeMat=new THREE.LineBasicMaterial({color:0x0b1126,transparent:true,opacity:.5});
+const topEdgeMat=new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.55});
 const killMat=new THREE.MeshStandardMaterial({color:0xff2b4a,emissive:0xb0001c,roughness:.4});
 const padMat=new THREE.MeshStandardMaterial({color:0x7cff4f,emissive:0x2a7a10,roughness:.4});
 const iceMat=new THREE.MeshStandardMaterial({color:0xbfe9ff,roughness:.08,metalness:.15,emissive:0x16324a});
@@ -828,12 +829,15 @@ function buildWorld(lv,M){
     else if(b.belt){const t=chevTex('#3a3f52','#ffcf3f');t.center.set(.5,.5);t.rotation=Math.atan2(-b.belt[0],-b.belt[1]);const L=Math.abs(b.belt[1])>0?d:w;t.repeat.set(1,L/1.2);mat=new THREE.MeshStandardMaterial({map:t,roughness:.6});belts.push({t,sp:Math.hypot(b.belt[0],b.belt[1])/1.2})}
     else{
       const col=b.t==='cp'?0x3ee08f:b.t==='goal'?0xffe27a:b.t==='w'?0x5a6688:b.ceil?0x2c3452:M.COL[b.f%M.COL.length];
-      mat=new THREE.MeshStandardMaterial({color:col,roughness:.55,emissive:b.t==='goal'?0x6a4a00:b.t==='cp'?0x0a3a22:b.mv?0x222222:0});
+      const em=b.t==='goal'?0x6a4a00:b.t==='cp'?0x0a3a22:b.mv?0x222222:0;
+      if(b.t==='w'||b.ceil)mat=new THREE.MeshStandardMaterial({color:col,roughness:.55,emissive:em});
+      else{const side=new THREE.MeshStandardMaterial({color:new THREE.Color(col).multiplyScalar(.62),roughness:.6,emissive:em});const top=new THREE.MeshStandardMaterial({color:new THREE.Color(col).lerp(new THREE.Color(0xffffff),.28),roughness:.45,emissive:new THREE.Color(col).multiplyScalar(.18)});mat=[side,side,top,side,side,side]}
     }
     const m=new THREE.Mesh(geo,mat);
     m.position.set((b.x0+b.x1)/2,(b.y0+b.y1)/2,(b.z0+b.z1)/2);
     m.castShadow=b.t!=='w'&&!b.laser&&!b.inv;m.receiveShadow=!b.inv;g.add(m);b.mesh=m;
     if(b.t!=='k'&&b.t!=='tr'&&!b.fade&&!b.inv&&!b.dark)m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo),b.mv?new THREE.LineBasicMaterial({color:0xffffff}):edgeMat));
+    if(b.t!=='k'&&b.t!=='tr'&&b.t!=='w'&&!b.ceil&&!b.inv&&!b.laser){const hw=w/2,hd=d/2,hy=h/2+.012;const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute([-hw,hy,-hd,hw,hy,-hd,hw,hy,-hd,hw,hy,hd,hw,hy,hd,-hw,hy,hd,-hw,hy,hd,-hw,hy,-hd],3));m.add(new THREE.LineSegments(eg,topEdgeMat))}
     if(b.t==='cp'){
       if(b.cp>0){
         const pole=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,2.2),new THREE.MeshStandardMaterial({color:0xeeeeee}));
@@ -862,9 +866,13 @@ function buildWorld(lv,M){
   W={g,coins,vis:boxes.filter(b=>b.mv||b.fade||b.laser),belts,ring};
 }
 // 착지 표시, 이단점프 효과
-const marker=new THREE.Mesh(new THREE.RingGeometry(.28,.42,28),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.85,depthWrite:false}));
+const marker=new THREE.Mesh(new THREE.CircleGeometry(.42,28),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.35,depthWrite:false}));
 marker.rotation.x=-Math.PI/2;scene.add(marker);
-const dot=new THREE.Mesh(new THREE.CircleGeometry(.08,12),marker.material);dot.rotation.x=-Math.PI/2;scene.add(dot);
+const dot=new THREE.Mesh(new THREE.CircleGeometry(.06,12),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7,depthWrite:false}));dot.rotation.x=-Math.PI/2;scene.add(dot);
+const landRing=new THREE.Mesh(new THREE.RingGeometry(.34,.46,32),new THREE.MeshBasicMaterial({color:0x4ce08f,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide}));landRing.rotation.x=-Math.PI/2;scene.add(landRing);
+const landDot=new THREE.Mesh(new THREE.CircleGeometry(.1,16),landRing.material);landDot.rotation.x=-Math.PI/2;scene.add(landDot);
+const ARCN=60,arcGeo=new THREE.BufferGeometry();arcGeo.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(ARCN*3),3));
+const arcLine=new THREE.Line(arcGeo,new THREE.LineDashedMaterial({color:0xffffff,dashSize:.22,gapSize:.16,transparent:true,opacity:.8,depthWrite:false}));arcLine.frustumCulled=false;scene.add(arcLine);
 const puff=new THREE.Mesh(new THREE.RingGeometry(.3,.5,24),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));puff.rotation.x=-Math.PI/2;scene.add(puff);let puffT=0;
 // ---------- 상점 데이터 ----------
 const SKINS=[
@@ -1438,7 +1446,7 @@ function renderSet(){
   $('setList').innerHTML='<label for="setNick">닉네임</label><span style="display:flex;gap:8px"><input id="setNick" maxlength="12" value="" style="flex:1"><button id="setNickOk">변경</button></span>'+
     r('sens','마우스 감도',.3,3,.1)+r('fov','시야각',55,100,1)+r('music','배경음',0,1,.05)+r('sfx','효과음',0,1,.05)+
     '<span style="font-weight:700;font-size:14px">그래픽</span><span style="display:flex;gap:8px"><button class="ghost '+(S.set.gfx!=='low'?'on':'')+'" data-gfx="high">높음</button><button class="ghost '+(S.set.gfx==='low'?'on':'')+'" data-gfx="low">낮음 (저사양)</button></span>'+
-    tg('others','다른 플레이어 보기')+tg('tags','이름표 보기')+tg('ghost','내 최고 기록 고스트')+tg('raceAuto','레이스 초대 자동 참가')+tg('legend','블록 설명 표시');
+    tg('others','다른 플레이어 보기')+tg('tags','이름표 보기')+tg('ghost','내 최고 기록 고스트')+tg('arc','점프 궤적·착지 지점 표시')+tg('raceAuto','레이스 초대 자동 참가')+tg('legend','블록 설명 표시');
   $('setNick').value=S.nick;
 }
 $('setList').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;S.set[k]=+e.target.value;save();auVol()});
@@ -1561,6 +1569,27 @@ function groundBelow(){
     if(b.y1<=pl.p.y+.05&&b.y1>best)best=b.y1;
   }
   return best;
+}
+
+// ---------- 점프 궤적 예측: 지금 속도로 계속 가면 어디에 떨어지는지 ----------
+function predictLand(G){
+  let x=pl.p.x,y=pl.p.y,z=pl.p.z,vx=pl.v.x,vy=pl.v.y,vz=pl.v.z;
+  const dt=.02,pos=arcGeo.attributes.position.array;let n=0,danger=false;
+  for(let i=0;i<120;i++){
+    const py=y;vy=Math.max(vy-G*dt,-45);x+=vx*dt;y+=vy*dt;z+=vz*dt;
+    if(i%2===0&&n<ARCN){pos[n*3]=x;pos[n*3+1]=y+.08;pos[n*3+2]=z;n++}
+    for(const b of act){
+      if(b.t==='k'){if(b.laser||b.mv)continue;const cx=clamp(x,b.x0,b.x1),cz=clamp(z,b.z0,b.z1);if((x-cx)**2+(z-cz)**2<R*R&&y<b.y1&&y+H>b.y0)danger=true;continue}
+      if(!solid(b)||b.t==='w'||b.ceil||b.inv||vy>0)continue;
+      if(py>=b.y1-.06&&y<=b.y1){const cx=clamp(x,b.x0,b.x1),cz=clamp(z,b.z0,b.z1);if((x-cx)**2+(z-cz)**2<R*R){
+        const inside=x>=b.x0&&x<=b.x1&&z>=b.z0&&z<=b.z1;
+        while(n<ARCN){pos[n*3]=x;pos[n*3+1]=b.y1+.08;pos[n*3+2]=z;n++}
+        return {x,y:b.y1,z,ok:!danger&&!b.fade,edge:!inside}}}
+    }
+    if(y<pl.lastY-14)break;
+  }
+  while(n<ARCN&&n>0){pos[n*3]=pos[(n-1)*3];pos[n*3+1]=pos[(n-1)*3+1];pos[n*3+2]=pos[(n-1)*3+2];n++}
+  return null;
 }
 
 // ---------- 캐릭터 애니메이션 (나, 다른 사람, 고스트 공통) ----------
@@ -1734,8 +1763,13 @@ function frame(now){
   killMat.emissiveIntensity=.7+Math.sin(now*.006)*.3;
   for(const bl of W.belts)bl.t.offset.y-=bl.sp*dt;
   const gy=groundBelow();
-  marker.visible=dot.visible=gy>-Infinity&&!pl.g;
-  if(marker.visible){marker.position.set(pl.p.x,gy+.03,pl.p.z);dot.position.set(pl.p.x,gy+.035,pl.p.z);marker.scale.setScalar(clamp(1+(pl.p.y-gy)*.04,1,1.6))}
+  marker.visible=dot.visible=gy>-Infinity&&!pl.g&&!pl.climb;
+  if(marker.visible){marker.position.set(pl.p.x,gy+.03,pl.p.z);dot.position.set(pl.p.x,gy+.035,pl.p.z);const sc=clamp(1-(pl.p.y-gy)*.03,.5,1);marker.scale.setScalar(sc);marker.material.opacity=.15+.25*sc}
+  {const air=!pl.g&&!pl.climb&&running&&S.set.arc;let L=null;
+   if(air){L=predictLand(30*(S.on.grav&&(dev||S.own.includes('i:grav'))?.7:1)*(evActive('lowg')?.65:1))}
+   arcLine.visible=air;landRing.visible=landDot.visible=!!L&&air;
+   if(air){arcGeo.attributes.position.needsUpdate=true;arcLine.computeLineDistances();arcLine.material.color.setHex(L?(L.ok?(L.edge?0xffcf3f:0xffffff):0xff4d4d):0xff4d4d)}
+   if(L){landRing.position.set(L.x,L.y+.04,L.z);landDot.position.set(L.x,L.y+.045,L.z);landRing.material.color.setHex(L.ok?(L.edge?0xffcf3f:0x4ce08f):0xff4d4d);const pulse=1+Math.sin(now*.012)*.08;landRing.scale.setScalar(pulse)}}
   if(pl.djFx){pl.djFx=0;puffT=1;puff.position.set(pl.p.x,pl.p.y+.05,pl.p.z)}
   if(puffT>0){puffT-=dt*2.5;puff.material.opacity=Math.max(0,puffT)*.8;puff.scale.setScalar(1+(1-puffT)*2.2)}
   // 내 캐릭터
