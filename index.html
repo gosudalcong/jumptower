@@ -806,7 +806,7 @@ const eggGeo=new THREE.IcosahedronGeometry(.5),eggMat=new THREE.MeshStandardMate
 const sign=(text,sub)=>{const c=document.createElement('canvas');c.width=512;c.height=160;const x=c.getContext('2d');x.fillStyle='rgba(11,17,38,.78)';x.fillRect(0,0,512,160);x.fillStyle='#ffcf3f';x.font='72px "Black Han Sans", sans-serif';x.textAlign='center';x.fillText(text,256,82);x.fillStyle='#f4f1ea';x.font='34px "Noto Sans KR", sans-serif';x.fillText(sub,256,134);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true}));s.scale.set(4.2,1.3,1);return s};
 let W=null;// {g, coins, vis, belts, ring}
 function buildWorld(lv,M){
-  if(W){scene.remove(W.g);W.g.traverse(o=>{if(o.geometry&&o.geometry!==coinGeo&&o.geometry!==gemGeo&&o.geometry!==eggGeo)o.geometry.dispose();if(o.material&&o.material.map&&o.material.map!==trussTex)o.material.map.dispose()})}
+  if(W){scene.remove(W.g);W.g.traverse(o=>{if(o.geometry&&o.geometry!==coinGeo&&o.geometry!==gemGeo&&o.geometry!==eggGeo)o.geometry.dispose();if(Array.isArray(o.material)){new Set(o.material).forEach(m=>m.dispose())}else if(o.material&&o.material.map&&o.material.map!==trussTex)o.material.map.dispose()})}
   const g=new THREE.Group();scene.add(g);
   const belts=[];let ring=null;
   const zMax=Math.max(...boxes.map(b=>b.z1)),yMax=Math.max(...boxes.map(b=>b.y1));
